@@ -1,0 +1,16 @@
+export {
+  connect,
+  asFloat,
+  toBigInt,
+  VERTEX_BATCH,
+  EDGE_BATCH,
+  type HydraClient,
+  type HydraConfig,
+  type QueryResult,
+  type PathResult,
+  type HydratedPath,
+  type PathStep,
+  type RelDirection,
+  type SSPathsOptions,
+  type MSPathsOptions,
+} from "./client.ts";

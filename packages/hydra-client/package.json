@@ -1,0 +1,13 @@
+{
+  "name": "@sightline/hydra-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sightline/core": "workspace:*",
+    "neo4j-driver": "^6.2.0"
+  }
+}

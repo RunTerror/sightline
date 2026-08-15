@@ -1,0 +1,15 @@
+{
+  "name": "@sightline/ingest-npm",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@sightline/core": "workspace:*",
+    "@sightline/hydra-client": "workspace:*",
+    "p-limit": "^6.2.0",
+    "yaml": "^2.7.0"
+  }
+}

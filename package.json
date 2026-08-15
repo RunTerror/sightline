@@ -1,0 +1,23 @@
+{
+  "name": "sightline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Symbol-level supply chain reachability analysis on HydraDB",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "packageManager": "pnpm@10.13.1",
+  "scripts": {
+    "typecheck": "tsc --build --force",
+    "hydra:up": "bash scripts/hydra-up.sh",
+    "hydra:down": "docker rm -f hydradb",
+    "hydra:reset": "bash scripts/hydra-up.sh --reset",
+    "ingest:lockfile": "node packages/ingest-npm/src/cli.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "typescript": "^5.9.2"
+  }
+}
