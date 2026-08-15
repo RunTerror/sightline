@@ -1,6 +1,6 @@
 # Day 0 — HydraDB Gate
 
-**Status:** in progress · Aug 15, 2026
+**Status:** complete — all exit criteria met · Aug 15, 2026
 **Spec reference:** [SIGHTLINE_BUILD_SPEC.md](../SIGHTLINE_BUILD_SPEC.md) §5
 
 ## Context
@@ -31,7 +31,7 @@ Reconnaissance against the live environment and the upstream repo changed four o
 | 0.2 | HTTP write + read round trip | **PASS** — exact `{"type":"vertex_id","value":2}`, native arm64, ready in 1s |
 | 0.3 | TypeScript over Bolt | **PASS** — `bolt://` + `basic("neo4j", token)`, first candidate |
 | 0.4 | Query shapes S1–S9 | **PASS** — 21/23, two failures were spec errors (below). **S6 gate OPEN** |
-| 0.5 | Write throughput | in progress — blocked once on the 1024 batch cap, re-running |
+| 0.5 | Write throughput | **PASS** — 16,207 rows/sec sustained → *100k versions* scope |
 
 ### What the spike contradicted in the spec
 
@@ -66,27 +66,28 @@ Replacement, which is strictly better: `algo.SSpaths` / `algo.MSpaths` with `rel
 
 ---
 
-## Remaining Day 0 work
+## Exit criteria — all met
 
-- [ ] Finish Checkpoint 0.5 at batch sizes ≤1024; apply §5.6's scope table to pick the ingest target
-- [ ] Promote findings A–F into `docs/HYDRADB_NOTES.md`
-- [ ] Write `docs/QUERIES.md` — verified shapes with measured latency
-- [ ] `.gitignore` (`hydradb-data/`, `.DS_Store`, `node_modules/`, `.cache/`, `.sightline/`)
-- [ ] First commit; create public GitHub repo and push
+- [x] HydraDB serves queries locally (Docker, native arm64)
+- [x] TypeScript client connects over Bolt — HTTP fallback not needed
+- [x] Load-bearing shapes verified; syntax and latencies in [QUERIES.md](QUERIES.md)
+- [x] Id width settled — 63-bit stands, no reduction needed
+- [x] Write throughput measured — 16,207 rows/sec → *100k versions*
+- [x] Fresh public repo, Apache-2.0, first commit pushed
+- [x] [HYDRADB_NOTES.md](HYDRADB_NOTES.md) written
 
-> **Open question before pushing:** `gh` is authenticated as **RunTerror**, but this repo's git author is **abhishekbbbbbb**. Needs confirming — it is the URL judges will open.
+One caveat recorded honestly: **S3 failed as specified** and ships as a different query
+than planned. The replacement is better, but it is a redesign, not a pass.
 
-No `packages/`, no monorepo scaffold, no application code tonight. That is Day 1, gated on 0.5 (§17.1).
+No `packages/`, no monorepo scaffold, no application code tonight — that is Day 1 (§17.1).
 
-## Early read latencies
+## Carried into Day 1
 
-From the spike, on a small graph — real numbers land in `docs/QUERIES.md` after 0.5:
-
-| Shape | Latency |
-|---|---|
-| `algo.MSpaths` symbol reachability | 1.0 ms |
-| `algo.MSpaths` multi-type | 0.9 ms |
-| `algo.SSpaths` reverse closure | 2.1 ms |
-| `algo.SPpaths` | 1.2 ms |
-| Prefix scan `STARTS WITH` | 0.6 ms |
-| Batch vertex upsert (4 rows) | 18.9 ms |
+- The local graph holds ~34k leftover benchmark vertices. Wipe `hydradb-data/store`
+  before the first real ingest so the graph statistics mean something.
+- Ingest batches at **256 vertices / 512 edges**, not the 1024 cap (notes §7).
+- `hydra-client` must coerce every integer via `neo4j.int()` centrally (notes §1) and own
+  `skey` generation (notes §3) — both are easy to get wrong at individual call sites.
+- Pick the demo target repo tomorrow, not on Day 4 (§15). It needs a genuine call path
+  into a dependency *and* dependencies it never touches — the true negatives are the
+  half of the demo that carries the argument.
