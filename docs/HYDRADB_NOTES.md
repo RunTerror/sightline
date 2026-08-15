@@ -126,6 +126,26 @@ symbol-level reachability.
 > same query returned **1** path where 3 existed — no error, no warning. Every path
 > call sets `pathCount` and `resultLimit` explicitly, and the UI reports when a result
 > was capped rather than presenting a truncated set as complete.
+>
+> This is not hypothetical at real scale. On the ingested `cattery/server` graph, blast
+> radius for `tslib@2.8.1` returns 245 paths at depth 2, 1,454 at depth 4, and hits a
+> 2,000 cap at depth 6 — while the number of *distinct dependents* stays 46 the whole
+> way. Paths grow combinatorially; the exposed set does not. Report the dependent count
+> as the headline and treat path count as detail, or the number moves when only the
+> depth slider did.
+
+**Refinement, found on Day 1:** the fixed-source rule applies specifically to
+**variable-length** patterns. A *single-hop* reverse match is fine:
+
+```cypher
+-- works: single hop, target bound
+MATCH (dep:Version)-[:DEPENDS_ON]->(v:Version {id: $vid}) RETURN count(*) AS total
+-- works: bare label scan
+MATCH (n:Version) RETURN count(*) AS total
+```
+
+So direct-dependent counts and label-wide statistics stay as ordinary queries; only
+unbounded-depth closure needs the path procedures.
 
 ## 5. Batches are capped at 1024 items
 

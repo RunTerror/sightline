@@ -8,6 +8,15 @@ importers:
 
   .:
     devDependencies:
+      '@sightline/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@sightline/hydra-client':
+        specifier: workspace:*
+        version: link:packages/hydra-client
+      '@sightline/ingest-npm':
+        specifier: workspace:*
+        version: link:packages/ingest-npm
       '@types/node':
         specifier: ^22.10.2
         version: 22.20.1

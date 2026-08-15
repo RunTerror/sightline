@@ -1,7 +1,27 @@
 # Day 1 — Ecosystem graph
 
-**Status:** planned · to run Aug 16, 2026
+**Status:** milestone met — real dependency graph queryable · Aug 15–16, 2026
 **Goal:** real npm dependency data in HydraDB, with blast radius returning true results.
+
+## Result
+
+| | cattery/server | directus/directus | combined graph |
+|---|---|---|---|
+| Lockfile seeds | 319 | 2,701 | — |
+| Packages | 267 | 2,296 | **2,333** |
+| Versions | 400 | 3,238 | **3,420** |
+| `DEPENDS_ON` edges | 703 | 6,082 | 6,700+ |
+| Ingest time | 6.9 s | 52.3 s | — |
+| HydraDB write time | 185 ms | 983 ms | — |
+
+Blast radius on `tslib@2.8.1`, the most depended-upon package in the graph: **290
+distinct dependents at depth 6 in 271 ms.** Sidecar counts match HydraDB's exactly, and
+a second identical ingest changed no counts — idempotency holds.
+
+Two honest caveats recorded rather than hidden: 7 of cattery's and 18 of directus's
+lockfile entries are unknown to deps.dev (workspace-local packages, mostly), and path
+counts hit the 5,000 cap at depth 4+, which the client reports as truncated rather than
+presenting as complete.
 
 ## Context
 

@@ -26,3 +26,6 @@ pnpm-debug.log*
 
 # macOS
 .DS_Store
+
+# Large third-party lockfile fixtures are fetched by scripts, not committed
+fixtures/directus-pnpm-lock.yaml

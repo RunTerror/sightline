@@ -77,13 +77,38 @@ CALL algo.SSpaths({
   relTypes: ['DEPENDS_ON'],
   relDirection: 'incoming',
   maxLen: 6,
-  pathCount: 500
+  pathCount: 2000
 }) YIELD path RETURN path
 ```
-`2.2 ms` — 6 paths over ~34k vertices.
 
-> `pathCount` is mandatory. Omitted, this returns **1** path instead of all of them,
-> with no error. The count is derived client-side from the returned paths.
+Measured on the real ingested graph — **2,333 packages, 3,420 versions, 6,700+
+dependency edges** from `directus/directus` and `cattery/server` — for the most
+depended-upon package in it, `tslib@2.8.1`:
+
+| Depth | Distinct dependents | Paths | Latency |
+|---|---|---|---|
+| 2 | 268 | 1,117 | 87.8 ms |
+| 4 | 290 | 5,000 *(capped)* | 279.8 ms |
+| 6 | 290 | 5,000 *(capped)* | 271.1 ms |
+
+On the smaller `cattery/server` graph alone (400 versions), the same query runs in
+17.0 ms at depth 2 and 90.5 ms at depth 6.
+
+Two things this makes concrete. **Paths grow combinatorially while the exposed set does
+not** — 46 dependents at every depth. The headline number is therefore distinct
+dependents; path count is detail, and quoting it would make the figure move when only
+the depth slider did.
+
+> And `pathCount` is mandatory. Omitted, this returns **1** path instead of all of them,
+> with no error at all. At depth 6 the cap above is genuinely reached, so the client
+> reports truncation rather than presenting a partial answer as complete.
+
+**Direct dependents** need no procedure — a single hop with the target bound is fine,
+and it is the cheap way to rank packages by popularity:
+
+```cypher
+MATCH (dep:Version)-[:DEPENDS_ON]->(v:Version {id: $vid}) RETURN count(*) AS dependents
+```
 
 ### Blast radius, many compromised versions at once
 Same shape via `MSpaths`, resolving several targets in a single call instead of one
