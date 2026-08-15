@@ -1,0 +1,28 @@
+# Private planning notes — not part of the public submission
+SIGHTLINE_BUILD_SPEC.md
+
+# HydraDB local graph state (bind-mounted into the container)
+hydradb-data/
+.hydradb/
+
+# Sightline sidecar store + ingest checkpoints
+.sightline/
+
+# Cached HTTP responses from the npm registry and OSV
+.cache/
+
+# Node
+node_modules/
+dist/
+build/
+*.tsbuildinfo
+.pnpm-store/
+npm-debug.log*
+pnpm-debug.log*
+
+# Env
+.env
+.env.local
+
+# macOS
+.DS_Store
