@@ -16,7 +16,11 @@
     "hydra:reset": "bash scripts/hydra-up.sh --reset",
     "ingest:lockfile": "node packages/ingest-npm/src/cli.ts",
     "api": "node packages/api/src/main.ts",
-    "enrich": "node packages/ingest-npm/src/enrich-cli.ts"
+    "enrich": "node packages/ingest-npm/src/enrich-cli.ts",
+    "demo": "bash scripts/demo.sh",
+    "web": "pnpm --filter @sightline/web dev",
+    "ingest:code": "node packages/ingest-code/src/cli.ts",
+    "verify": "node scripts/verify-day1.ts"
   },
   "devDependencies": {
     "@sightline/core": "workspace:*",

@@ -10,6 +10,8 @@ import {
   exposureWindow,
   typosquatCandidates,
   graphStats,
+  reachability,
+  resolveRepo,
 } from "@sightline/query";
 
 /**
@@ -181,6 +183,43 @@ export const buildServer = (deps: ServerDeps) => {
     const to = Number(q["to"] ?? Date.now() + 86_400_000);
     const result = await exposureWindow(hydra, sidecar, nodeId(key), from, to);
     return { target: `${ref.name}@${ref.version}`, from, to, ...result };
+  });
+
+
+  /**
+   * Reachability — the main event. Which advisories are genuinely reachable from an
+   * entry point, and which are provably not.
+   */
+  app.get("/api/reachability", async (req, reply) => {
+    const q = req.query as Record<string, unknown>;
+    const slug = typeof q["repo"] === "string" ? q["repo"] : undefined;
+    if (slug === undefined) return reply.code(400).send({ error: "repo query parameter is required" });
+    const repoId = resolveRepo(sidecar, slug);
+    if (repoId === undefined) {
+      return reply.code(404).send({ error: `repo ${slug} has not been ingested` });
+    }
+    const maxLen = Math.min(Math.max(Number(q["maxLen"] ?? 10), 1), 15);
+    const report = await reachability({ hydra, sidecar, repoId, repoSlug: slug, maxLen });
+    return {
+      ...report,
+      summary: {
+        reached: report.reached.length,
+        notReached: report.notReached.length,
+        total: report.reached.length + report.notReached.length,
+      },
+    };
+  });
+
+  /** Symbols the code graph extracted for a package, for the UI's detail view. */
+  app.get("/api/symbols", async (req) => {
+    const q = req.query as Record<string, unknown>;
+    const pkg = typeof q["package"] === "string" ? q["package"] : "";
+    const t0 = performance.now();
+    const rows = sidecar
+      .allOfKind("extsym")
+      .filter((r) => r.label.startsWith(`${pkg}@`))
+      .map((r) => ({ id: r.id.toString(), label: r.label }));
+    return { package: pkg, count: rows.length, symbols: rows, queryMs: performance.now() - t0 };
   });
 
   /**

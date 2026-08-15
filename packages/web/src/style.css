@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+/*
+ * Static, dense, Linear/Raycast-style. No hover lift, no decorative animation — motion
+ * is reserved for things that actually change state. Monospace for identifiers and
+ * paths, proportional for prose. Dark by default.
+ */
+@theme {
+  --color-bg: #0b0c0e;
+  --color-panel: #121316;
+  --color-panel-2: #17191d;
+  --color-line: #232629;
+  --color-line-soft: #1b1e21;
+  --color-ink: #e6e8ea;
+  --color-ink-dim: #9aa1a8;
+  --color-ink-faint: #676e75;
+  --color-accent: #6ea8fe;
+  --color-reached: #f0796b;
+  --color-safe: #5fbf8f;
+  --color-crit: #ff6b6b;
+  --color-high: #f0796b;
+  --color-mod: #e0b354;
+  --color-low: #7f8b96;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, system-ui, sans-serif;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, monospace;
+  font-size: 12px;
+}
+
+/* Dense table rows, hairline separators, no zebra striping. */
+.row {
+  border-bottom: 1px solid var(--color-line-soft);
+}
+.row:last-child {
+  border-bottom: none;
+}
+
+/* The only motion: revealing a path. Spring-like, physically grounded, brief. */
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reveal {
+  animation: reveal 160ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #23262a;
+  border-radius: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
