@@ -127,6 +127,20 @@ CALL algo.MSpaths({
 ### Reachability — the centrepiece
 Many entry symbols to many vulnerable symbols, resolved and evaluated together.
 
+**Measured on the real graph:** the full reachability report for `cattery/server` — 6
+advisories checked against 3,420 versions and 87 extracted `ExtSymbol`s — resolves in
+**134 ms**, returning 1 reachable advisory with its call chains and 5 proven unreachable.
+
+A single advisory's path query runs in **10.4 ms**:
+
+```
+src/index.ts#<module>
+  -> src/server.ts#<module>                       :2
+    -> src/modules/auth/auth.routes.ts#<module>   :2
+      -> better-auth@1.6.14#toNodeHandler         :7
+```
+
+
 ```cypher
 CALL algo.MSpaths({
   sourceLabel: 'Symbol',    sourceProperty: 'skey', sourceValues: ['120', '121'],

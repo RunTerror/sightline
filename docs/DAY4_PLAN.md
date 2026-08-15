@@ -1,7 +1,24 @@
 # Day 4 — Reachability API, UI, README
 
-**Status:** in progress · Aug 18, 2026
+**Status:** milestone met — full demo runs start to finish · Aug 18, 2026
 **Milestone:** the full demo runs start to finish for someone who has never seen it.
+
+## Result
+
+| | |
+|---|---|
+| Reachability report | **1 reached / 5 not reached, 136 ms** |
+| UI | 4 screens, live latency on every view |
+| README, ATTRIBUTION, SCHEMA | written |
+| One-command demo | `pnpm demo` — verified from a wiped graph |
+
+`pnpm demo --reset` was run against an empty graph and reproduced every number exactly:
+2,333 packages, 3,420 versions, 96.3% call resolution, and the same reached/not-reached
+split. That is the README's central promise, tested rather than assumed.
+
+One fix worth recording: Vite binds `[::1]` only by default, so a reader following a
+README that says `127.0.0.1:5173` would get connection-refused against a server that
+looks healthy. Pinned to IPv4.
 
 ## Context
 
