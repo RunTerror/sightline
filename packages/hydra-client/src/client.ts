@@ -171,6 +171,56 @@ const quoteSkeys = (values: readonly string[], label: string): string => {
   return `[${values.map((v) => `'${v}'`).join(", ")}]`;
 };
 
+/**
+ * Whether a failure is worth retrying.
+ *
+ * Beyond the driver's own `retriable` flag, this catches a reproducible framing bug in
+ * HydraDB's Bolt server: the **first** query on a freshly-opened connection fails
+ * roughly a third of the time while the response is being unpacked, surfacing as a
+ * `RangeError` about a buffer offset rather than as a database error. Measured at
+ * 10 ok / 5 failed across 15 fresh connections; a reused connection was 15/15.
+ *
+ * Retrying is safe here because it is a transport-level decode failure — and because
+ * every write we issue is `MERGE`-based and idempotent by construction.
+ *
+ * Worth reporting upstream rather than only working around.
+ */
+const isRetriable = (err: unknown): boolean => {
+  if (typeof err === "object" && err !== null && "retriable" in err) {
+    if (Boolean((err as { retriable: unknown }).retriable)) return true;
+  }
+  if (err instanceof RangeError && /offset.*out of range/i.test(err.message)) return true;
+  return false;
+};
+
+/**
+ * HydraDB rejects a batch that carries the same relationship id twice, and its message
+ * names only the numeric id — which says nothing about which two rows collided or why.
+ *
+ * A collision always means the same thing: two rows describe the same (type, source,
+ * target) triple, so the model is trying to express a multi-edge the schema does not
+ * have. The fix is always to fold them into one row with a count, never to renumber.
+ * This turns the server's opaque failure into that statement.
+ */
+const assertUniqueRelIds = (rows: readonly Record<string, unknown>[]): void => {
+  const seen = new Map<string, Record<string, unknown>>();
+  for (const row of rows) {
+    const relId = row["rel_id"];
+    if (relId === undefined) return; // vertex batch — nothing to check
+    const key = String(relId);
+    const prior = seen.get(key);
+    if (prior !== undefined) {
+      throw new Error(
+        `duplicate relationship id ${key} in one batch — two rows describe the same ` +
+          `(type, source, target) triple with different properties. The schema has no ` +
+          `multi-edges, so fold them into one row with a count.\n` +
+          `  first:  ${JSON.stringify(prior)}\n  second: ${JSON.stringify(row)}`,
+      );
+    }
+    seen.set(key, row);
+  }
+};
+
 export const connect = (config: HydraConfig = {}) => {
   const uri = config.uri ?? process.env["HYDRA_URI"] ?? "bolt://127.0.0.1:7687";
   const token =
@@ -210,11 +260,7 @@ export const connect = (config: HydraConfig = {}) => {
         return { rows, queryMs: performance.now() - t0 };
       } catch (err) {
         lastErr = err;
-        const retriable =
-          typeof err === "object" && err !== null && "retriable" in err
-            ? Boolean((err as { retriable: unknown }).retriable)
-            : false;
-        if (!retriable || attempt === attempts - 1) throw err;
+        if (!isRetriable(err) || attempt === attempts - 1) throw err;
         await new Promise((r) => setTimeout(r, 100 * 2 ** attempt));
       }
     }
@@ -230,6 +276,7 @@ export const connect = (config: HydraConfig = {}) => {
     rows: readonly Record<string, unknown>[],
     chunkSize: number,
   ): Promise<{ written: number; queryMs: number }> => {
+    assertUniqueRelIds(rows);
     let queryMs = 0;
     for (let i = 0; i < rows.length; i += chunkSize) {
       const chunk = rows.slice(i, i + chunkSize);

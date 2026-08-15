@@ -25,6 +25,7 @@
     "@sightline/query": "workspace:*",
     "@types/node": "^22.10.2",
     "typescript": "^5.9.2",
-    "@sightline/api": "workspace:*"
+    "@sightline/api": "workspace:*",
+    "@sightline/ingest-code": "workspace:*"
   }
 }

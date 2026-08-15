@@ -204,6 +204,50 @@ semantics as a `kind` property, and treat `CALLS` / `REFERENCES` as a semantic v
 Multi-type support is real but undocumented, so we treat it as a bonus rather than
 depend on it. The risk is retired, not relied upon.
 
+## 8b. A batch cannot carry the same relationship id twice
+
+```
+idempotency key conflict for relationship-import request key 03753511709208630818:
+the batch carries this relationship id twice with different endpoints or properties
+```
+
+Correct, and worth hitting: the message names only the numeric id, which says nothing
+about which rows collided. A collision always means one thing — two rows describe the
+same `(type, source, target)` triple, so the model is attempting a multi-edge the schema
+does not have.
+
+We hit it writing `IMPORTS`. One file imports one package through several specifiers:
+`auth.ts` pulls in `better-auth`, `better-auth/plugins`, and
+`better-auth/adapters/drizzle`. Three specifiers, one dependency relationship.
+
+**Handled by:** folding on `(file, package)` and keeping the specifiers as a joined
+string with a count — the same decision already made for repeated call sites. The client
+now detects the collision before the write and reports which two rows conflict, so the
+next occurrence is a one-line diagnosis instead of a numeric id.
+
+## 8c. The first query on a fresh Bolt connection fails about a third of the time
+
+Reproducible, and the most surprising thing we found:
+
+| | Result |
+|---|---|
+| Fresh connection, first query | **10 ok / 5 failed** across 15 attempts |
+| Reused connection | **15 ok / 0 failed** |
+
+The failure surfaces client-side as a `RangeError` while unpacking the response —
+`The value of "offset" is out of range. It must be >= 0 and <= 4. Received 5` — with the
+bound varying per attempt. It is not label- or query-specific: the identical statement
+succeeds over HTTP every time, and succeeds over Bolt once the connection is warm. That
+points at message framing on the first exchange rather than at query execution.
+
+**Handled by:** treating this specific `RangeError` as retriable in the client. Retrying
+is safe because it is a transport-level decode failure, and because every write we issue
+is `MERGE`-based and idempotent by construction. With retry: **20 fresh connections, 20
+successes.**
+
+Reported upstream rather than only worked around — it is the kind of intermittent failure
+that would be very hard to diagnose from application symptoms alone.
+
 ## 9. `WITH` is pass-through, so analysis is multi-round-trip by design
 
 `WITH` cannot alias, filter, order, or drop bindings, so multi-stage queries cannot be

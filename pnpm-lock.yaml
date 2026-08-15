@@ -17,6 +17,9 @@ importers:
       '@sightline/hydra-client':
         specifier: workspace:*
         version: link:packages/hydra-client
+      '@sightline/ingest-code':
+        specifier: workspace:*
+        version: link:packages/ingest-code
       '@sightline/ingest-npm':
         specifier: workspace:*
         version: link:packages/ingest-npm
@@ -58,6 +61,21 @@ importers:
       neo4j-driver:
         specifier: ^6.2.0
         version: 6.2.0
+
+  packages/ingest-code:
+    dependencies:
+      '@sightline/core':
+        specifier: workspace:*
+        version: link:../core
+      '@sightline/hydra-client':
+        specifier: workspace:*
+        version: link:../hydra-client
+      '@sightline/ingest-npm':
+        specifier: workspace:*
+        version: link:../ingest-npm
+      typescript:
+        specifier: ^5.9.2
+        version: 5.9.3
 
   packages/ingest-npm:
     dependencies:

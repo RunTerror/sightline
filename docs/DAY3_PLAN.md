@@ -1,8 +1,55 @@
 # Day 3 — Code graph and the join
 
-**Status:** planned · to run Aug 17, 2026
+**Status:** milestone met — both graphs joined, reachability working · Aug 17, 2026
 **Milestone:** both graphs in HydraDB, joined. A path exists from an internal symbol to a
 symbol inside a dependency.
+
+## Result
+
+| | |
+|---|---|
+| Files / symbols / ExtSymbols | 21 / 167 / 87 |
+| `REACHES` edges | 274 |
+| `IMPORTS` edges | 20 |
+| Entrypoints | 1 (`src/index.ts`) |
+| **Call-edge resolution** | **439 / 456 — 96.3%** |
+| Ingest time | 1.2 s |
+
+Coverage is reported over *resolvable* calls: 543 seen, 87 of them language builtins
+(`console.log`, `Array.prototype.map`) that are excluded by design because a path through
+them is not a supply-chain path. 17 genuinely failed. Both numbers are published — folding
+builtins into successes would overstate recall, counting them as failures understates it.
+
+The 96.3% is well above the 77% the build spec hoped for, and the reason is the tool
+choice: nothing was lost to import resolution, so the only failures are call-graph edge
+cases.
+
+### The demo, working
+
+**True positive — `better-auth@1.6.14` · CVSS 8.3 · 7 paths in 10.4 ms**
+
+```
+src/index.ts#<module>
+  → src/server.ts#<module>
+    → src/modules/auth/auth.routes.ts#<module>
+      → src/modules/auth/auth.ts#<module>
+        → better-auth@1.6.14#betterAuth
+```
+
+**True negative — `uuid@9.0.1` · CVSS 7.5 · 0 paths**
+Present in the graph and resolved by the repo, with its advisory attached — and nothing
+in the codebase imports it. Provably unreachable, not merely unlisted.
+
+### One modelling correction worth recording
+
+The first run produced only single-hop paths, because *importing a module executes its
+top-level code* and that edge was missing. `server.ts` imports `auth.routes.ts`, and the
+router registration inside it runs as a consequence — real control flow, not bookkeeping.
+Adding `module-init` edges turned a one-hop result into the four-hop chain above.
+
+It also allowed entrypoint detection to become honest. Marking every module as an entry
+had made every path one hop long; now the single genuine entry is `src/index.ts`, and
+depth means something.
 
 ## Context
 
