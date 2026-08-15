@@ -94,10 +94,11 @@ depended-upon package in it, `tslib@2.8.1`:
 On the smaller `cattery/server` graph alone (400 versions), the same query runs in
 17.0 ms at depth 2 and 90.5 ms at depth 6.
 
-Two things this makes concrete. **Paths grow combinatorially while the exposed set does
-not** — 46 dependents at every depth. The headline number is therefore distinct
-dependents; path count is detail, and quoting it would make the figure move when only
-the depth slider did.
+This makes one thing concrete: **paths grow combinatorially while the exposed set barely
+moves** — 1,117 paths to 5,000+ while dependents go 268 to 290, and on the smaller
+cattery graph the dependent count is flat at 46 across every depth. The headline number
+is therefore distinct dependents; path count is detail, and quoting it would make the
+figure jump when only the depth slider moved.
 
 > And `pathCount` is mandatory. Omitted, this returns **1** path instead of all of them,
 > with no error at all. At depth 6 the cap above is genuinely reached, so the client
