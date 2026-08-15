@@ -10,6 +10,16 @@ sets the ingest target at **100k versions**. Day 1 fills the graph with real dat
 
 Research done while planning changed the shape of this day substantially.
 
+**Track and platform confirmed against the official brief.** Hack Hydra
+[Track 02 — "Repos, dependencies and code as graphs: map supply chain
+vulnerabilities"](https://hackhydra.hydradb.com/) is exactly this project, and the brief
+directs entrants to "build with the HydraDB OS repo" — the AGPL engine we are already
+running, not the hosted product. One writing rule follows from that and must survive
+into the README: claims about missing text or vector retrieval are true of the
+**open-source engine** and must say so, because the same company sells a hosted product
+that does offer semantic search — and the judges are that company. See
+[HYDRADB_NOTES.md](HYDRADB_NOTES.md#which-hydradb-this-is).
+
 ## The big change: deps.dev replaces the crawler
 
 The original design was a breadth-first crawl over the npm registry with client-side

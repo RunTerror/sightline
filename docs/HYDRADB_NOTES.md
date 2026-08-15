@@ -10,6 +10,22 @@ each one pushed a piece of work to the layer that should have owned it anyway.
 Node: `ghcr.io/hydra-db/hydradb:latest`, v0.1.0, linux/arm64, local single-node.
 Client: `neo4j-driver` 6.2.0 over Bolt, Node.js 22.19.
 
+### Which HydraDB this is
+
+HydraDB ships in two forms, and everything below refers to one of them.
+
+| | Open-source engine — **what Sightline uses** | Hosted product |
+|---|---|---|
+| Source | [`github.com/hydra-db/hydradb`](https://github.com/hydra-db/hydradb), AGPL-3.0 | [hydradb.com](https://hydradb.com), commercial |
+| Access | Self-hosted; Bolt 5.x and HTTP | API key via app.hydradb.com |
+| Retrieval | Bounded traversal and path procedures over integer ids | Adds semantic search, BM25, reranking |
+
+Sightline runs entirely against the **open-source engine**, as the hackathon's Track 02
+brief directs ("build with the HydraDB OS repo"). The distinction matters for the
+architecture: statements below about the absence of text or vector retrieval describe
+the open-source engine, and are the reason Sightline carries its own resolver layer.
+They are not claims about the hosted product, which does offer semantic retrieval.
+
 ---
 
 ## 1. Every integer crossing the wire must be an `Integer`, not a JS number
@@ -175,7 +191,8 @@ expressed in one statement. Shared-maintainer attribution is two round trips: fe
 maintainers of a version, then fan out over them in TypeScript.
 
 This is not a workaround so much as a division of labour. Combined with the absence of
-`IN`, `CONTAINS`, `min`/`max`, and any text index, it pushes set membership, extrema,
+`IN`, `CONTAINS`, `min`/`max`, and any text or vector index **in the open-source
+engine**, it pushes set membership, extrema,
 ranking, and fuzzy matching into the resolver layer — where SQLite does them well — and
 leaves HydraDB doing bounded traversal over integer ids, which is what it is fast at.
 
