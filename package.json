@@ -14,13 +14,17 @@
     "hydra:up": "bash scripts/hydra-up.sh",
     "hydra:down": "docker rm -f hydradb",
     "hydra:reset": "bash scripts/hydra-up.sh --reset",
-    "ingest:lockfile": "node packages/ingest-npm/src/cli.ts"
+    "ingest:lockfile": "node packages/ingest-npm/src/cli.ts",
+    "api": "node packages/api/src/main.ts",
+    "enrich": "node packages/ingest-npm/src/enrich-cli.ts"
   },
   "devDependencies": {
     "@sightline/core": "workspace:*",
     "@sightline/hydra-client": "workspace:*",
     "@sightline/ingest-npm": "workspace:*",
+    "@sightline/query": "workspace:*",
     "@types/node": "^22.10.2",
-    "typescript": "^5.9.2"
+    "typescript": "^5.9.2",
+    "@sightline/api": "workspace:*"
   }
 }

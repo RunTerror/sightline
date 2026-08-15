@@ -229,3 +229,48 @@ Kept because knowing the boundary is what shaped the architecture.
 | `sourceValues: [20, 21]` | `sourceValues must be a list of strings` |
 | 5000-row batch | `client_query_batch_items ... actual 5000 exceeds limit 1024` |
 | plain JS number as id | `UNWIND row 0 field vertex must be a non-negative integer` |
+
+---
+
+## API latencies (measured, real graph)
+
+Graph: 2,333 packages · 3,420 versions · 1,121 maintainers · 54 advisories · 2 repos.
+
+| Route | Work done | Latency |
+|---|---|---|
+| `/api/search` | sidecar prefix scan | **0.45 ms** |
+| `/api/typosquats` | 2,333 names, edit distance ≤2, app-side | **1.7 ms** |
+| `/api/exposure-window` | named-relationship `WHERE` | **1.9 ms** |
+| `/api/attribution` | two round trips, maintainer fan-out | **3.0 ms** |
+| `/api/stats` | five label counts | **91 ms** |
+| `/api/vulnerabilities` | 319 versions, one round trip each | **151 ms** |
+| `/api/blast-radius` | `SSpaths` depth 6 + direct count | **329 ms** |
+
+`/api/vulnerabilities` is the slowest per unit of work, and the reason is instructive:
+the subset has no `IN`, so "advisories affecting any of these 319 versions" cannot be one
+statement. It becomes 319 round trips orchestrated in TypeScript. Still 151 ms, but it is
+the clearest example of a constraint shaping the architecture rather than being hidden by
+it.
+
+## Advisories
+
+`AFFECTS` edges are materialised per version at ingest, never evaluated as a range at
+query time — the subset cannot compare version ranges. deps.dev supplies the expansion
+already done.
+
+```cypher
+MATCH (a:Advisory)-[:AFFECTS]->(v:Version {id: $vid})
+RETURN a.id AS id, a.ghsa AS ghsa, a.title AS title, a.severity AS severity, a.cvss AS cvss
+```
+
+Severity is stored as a string bucket rather than derived from `cvss` on read, because
+the subset has no `CASE` to centralise the thresholds.
+
+## Shared maintainers
+
+Two statements, because `WITH` cannot alias or filter:
+
+```cypher
+MATCH (v:Version {id: $vid})-[:PUBLISHED_BY]->(m:Maintainer) RETURN m.id AS id
+MATCH (other:Version)-[:PUBLISHED_BY]->(m:Maintainer {id: $mid}) RETURN other.id AS id LIMIT $limit
+```
