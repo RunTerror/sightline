@@ -166,6 +166,16 @@ export const ingestCode = async (opts: CodeIngestOptions): Promise<CodeIngestRes
   report("identities", identities.length, identities.length);
 
   // --- write vertices ---------------------------------------------------------------
+  // Write the Repo vertex here rather than assuming the ecosystem ingest ran first.
+  // CONTAINS edges MATCH it, so a missing Repo fails the whole stage — and depending on
+  // stage order across two separate commands is exactly the kind of coupling that breaks
+  // when someone runs one of them on its own.
+  await opts.hydra.upsertVertices(
+    "Repo",
+    "n.slug = row.slug, n.skey = row.skey, n.analyzed_at = row.analyzed_at",
+    [{ vertex: repoId, slug: opts.repoSlug, skey: skey(repoId), analyzed_at: Date.now() }],
+  );
+
   const fileRows = result.files.map((f) => {
     const id = nodeId(fileKey(opts.repoSlug, f.path));
     return { vertex: id, path: f.path, repo: opts.repoSlug, loc: f.loc, skey: skey(id) };

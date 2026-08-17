@@ -51,7 +51,7 @@ export const buildServer = (deps: ServerDeps) => {
   /** Node and edge counts, so the UI can establish scale before the payoff. */
   app.get("/api/stats", async () => {
     const stats = await graphStats(hydra, sidecar);
-    return { ...stats, checkpoints: { npm: sidecar.getCheckpoint("npm:cattery/server") ?? null } };
+    return { ...stats, checkpoints: { npm: sidecar.getCheckpoint("npm:demo/app") ?? null } };
   });
 
   /**

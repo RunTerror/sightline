@@ -37,18 +37,33 @@ export const openTarget = (repoRoot: string): TargetProgram => {
   let fileNames: string[];
   let options: ts.CompilerOptions;
 
+  const scanDirectory = (): string[] =>
+    ts.sys.readDirectory(
+      rootDir,
+      [".ts", ".tsx", ".js", ".jsx"],
+      ["node_modules", "dist", "build", "coverage", ".git"],
+    );
+
   if (usedTsconfig) {
     const raw = ts.readConfigFile(tsconfigPath, ts.sys.readFile);
     const parsed = ts.parseJsonConfigFileContent(raw.config ?? {}, ts.sys, rootDir);
-    fileNames = parsed.fileNames;
     options = { ...parsed.options, noEmit: true, skipLibCheck: true };
+
+    // A solution-style tsconfig — `"files": []` plus project references — is the normal
+    // shape for a monorepo root, and it resolves to zero files. Falling back to a
+    // directory scan keeps the analysis working there instead of silently reporting an
+    // empty codebase, which is the worse failure because it looks like a clean result.
+    if (parsed.fileNames.length > 0) {
+      fileNames = parsed.fileNames;
+    } else {
+      fileNames = scanDirectory();
+      // A solution-style root carries almost no compiler options of its own — they live
+      // in the referenced projects. Without a module resolution strategy the checker
+      // cannot follow imports, so resolution collapses. Defaults fill the gap.
+      options = { ...DEFAULT_OPTIONS, ...options };
+    }
   } else {
-    const found = ts.sys.readDirectory(rootDir, [".ts", ".tsx", ".js", ".jsx"], [
-      "node_modules",
-      "dist",
-      "build",
-    ]);
-    fileNames = found;
+    fileNames = scanDirectory();
     options = DEFAULT_OPTIONS;
   }
 

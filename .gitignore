@@ -29,3 +29,6 @@ pnpm-debug.log*
 
 # Large third-party lockfile fixtures are fetched by scripts, not committed
 fixtures/directus-pnpm-lock.yaml
+
+# Demo fixture dependencies are installed by scripts/demo.sh, not committed
+fixtures/demo-app/node_modules/

@@ -8,7 +8,7 @@ import {
 } from "./api";
 import { Empty, Latency, Panel, PathTrace, Severity, Stat } from "./components";
 
-const REPO = "cattery/server";
+const REPO = "demo/app";
 
 type Screen = "reachability" | "blast" | "overview";
 

@@ -182,9 +182,21 @@ pnpm demo
 ```
 
 This ingests two real repositories — `directus/directus` (2,701 packages, for blast
-radius) and a demo application (for reachability) — attaches real advisories from
-deps.dev, and builds the code graph. Takes about two minutes on a cold cache, seconds
-afterwards.
+radius) and the committed demo application in [`fixtures/demo-app`](fixtures/demo-app)
+(for reachability) — attaches real advisories from deps.dev, and builds the code graph.
+
+It also runs `npm ci` inside the demo app. Import resolution needs the target's
+dependencies on disk: the compiler follows `better-auth/node` into `node_modules` to
+learn it belongs to the `better-auth` package. Without them, call resolution drops from
+96% to 30%. That is true of any static analyser.
+
+About two minutes cold, seconds afterwards — every HTTP response is cached to `.cache/`.
+
+To analyse your own project instead:
+
+```bash
+DEMO_REPO=/path/to/your/app DEMO_SLUG=my/app pnpm demo
+```
 
 ### 4. Run it
 

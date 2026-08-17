@@ -10,8 +10,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 NODE_BIN="${NODE_BIN:-node}"
-DEMO_REPO="${DEMO_REPO:-$HOME/Desktop/cattery-server}"
-DEMO_SLUG="${DEMO_SLUG:-cattery/server}"
+# Defaults to the committed fixture so a fresh clone runs the full demo with no setup.
+# Point DEMO_REPO at any TypeScript project with a package-lock.json to analyse your own.
+DEMO_REPO="${DEMO_REPO:-fixtures/demo-app}"
+DEMO_SLUG="${DEMO_SLUG:-demo/app}"
 
 if [[ "${1:-}" == "--reset" ]]; then
   echo "==> resetting graph and sidecar"
@@ -42,14 +44,28 @@ if [[ -f "$DEMO_REPO/package-lock.json" ]]; then
 else
   echo
   echo "!! demo repo not found at $DEMO_REPO"
-  echo "   Set DEMO_REPO to a TypeScript project with a package-lock.json to run the"
-  echo "   reachability half. Blast radius works from the directus data alone."
+  echo "   Expected a TypeScript project with a package-lock.json."
+  echo "   Blast radius works from the directus data alone; reachability needs a target."
   exit 0
 fi
 
 echo
 echo "==> [3/4] advisories and maintainers"
 "$NODE_BIN" --no-warnings packages/ingest-npm/src/enrich-cli.ts
+
+# Resolution needs the target's dependencies on disk: the compiler follows imports into
+# node_modules to learn that `better-auth/node` is the `better-auth` package. Without
+# them, call resolution collapses from 96% to 30% and the join mostly disappears. This is
+# true of any static analyser, not a quirk of ours.
+if [[ ! -d "$DEMO_REPO/node_modules" ]]; then
+  echo
+  echo "==> installing the demo app's dependencies (needed for import resolution)"
+  echo "    319 packages from its committed lockfile — about 30s, once."
+  (cd "$DEMO_REPO" && npm ci --ignore-scripts --no-audit --no-fund >/dev/null 2>&1) || {
+    echo "    npm ci failed; falling back to npm install"
+    (cd "$DEMO_REPO" && npm install --ignore-scripts --no-audit --no-fund >/dev/null 2>&1) || true
+  }
+fi
 
 echo
 echo "==> [4/4] code graph and the join: $DEMO_SLUG"
